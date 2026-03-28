@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Lip Reading - AI Lip Reading</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .nav-links {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .nav-links a, .nav-links span {
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 50px;
+            margin: 0 10px;
+            display: inline-block;
+            transition: all 0.3s;
+        }
+
+        .nav-links a {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .nav-links a:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+
+        .nav-links span {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        }
+
+        .card-title {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .video-container {
+            position: relative;
+            background: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        #webcam {
+            width: 100%;
+            display: block;
+            transform: scaleX(-1);
+        }
+
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform: scaleX(-1);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .status-recording {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(220, 38, 38, 0.1));
+            color: #dc2626;
+            border: 2px solid #ef4444;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .status-ready {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+            color: #059669;
+            border: 2px solid #10b981;
+        }
+
+        .prediction-result {
+            padding: 25px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
+            border-radius: 16px;
+            margin-top: 20px;
+            border: 2px solid #6366f1;
+        }
+
+        .prediction-text {
+            font-size: 2em;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 10px;
+        }
+
+        .confidence-bar {
+            background: rgba(0,0,0,0.1);
+            height: 10px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #6366f1);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .history-item {
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid #6366f1;
+        }
+
+        .history-time {
+            font-size: 0.85em;
+            color: #64748b;
+            margin-bottom: 5px;
+        }
+
+        .history-prediction {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .history-confidence {
+            font-size: 0.9em;
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .settings {
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .setting-item {
+            margin-bottom: 15px;
+        }
+
+        .setting-item label {
+            display: block;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+
+        .setting-item input[type="range"] {
+            width: 100%;
+        }
+
+        .setting-value {
+            color: #6366f1;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+
+        .empty-state i {
+            font-size: 3em;
+            margin-bottom: 15px;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-video"></i> Live Lip Reading</h1>
+            <p>Real-time lip movement detection with facial landmarks</p>
+        </div>
+
+        <div class="nav-links">
+            <a href="/dashboard"><i class="fas fa-upload"></i> Upload Images</a>
+            <span><i class="fas fa-video"></i> Live Webcam</span>
+            <span style="background: rgba(255,255,255,0.15);"><i class="fas fa-user"></i> {{ session.username }}</span>
+            <a href="/logout" style="background: rgba(239, 68, 68, 0.3);"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2 class="card-title">
+                    <i class="fas fa-camera"></i>
+                    Webcam Feed
+                </h2>
+
+                <div id="statusBar" class="status status-ready">
+                    <i class="fas fa-circle"></i> Ready to start
+                </div>
+
+                <div class="video-container">
+                    <video id="webcam" autoplay playsinline></video>
+                    <canvas id="canvas"></canvas>
+                </div>
+
+                <div class="controls">
+                    <button id="startBtn" class="btn btn-primary">
+                        <i class="fas fa-play"></i> Start Camera
+                    </button>
+                    <button id="recordBtn" class="btn btn-secondary" disabled>
+                        <i class="fas fa-record-vinyl"></i> Record Sequence
+                    </button>
+                    <button id="stopBtn" class="btn btn-danger" disabled>
+                        <i class="fas fa-stop"></i> Stop Recording
+                    </button>
+                </div>
+
+                <div id="predictionResult" style="display: none;" class="prediction-result">
+                    <div class="prediction-text" id="predictionText"></div>
+                    <div style="color: #64748b; margin-bottom: 10px;">
+                        Confidence: <span id="confidenceText" class="setting-value"></span>
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidenceFill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="card">
+                    <h2 class="card-title">
+                        <i class="fas fa-cog"></i>
+                        Settings
+                    </h2>
+                    <div class="settings">
+                        <div class="setting-item">
+                            <label>
+                                Landmark Size: <span class="setting-value" id="landmarkSizeValue">3</span>px
+                            </label>
+                            <input type="range" id="landmarkSize" min="1" max="8" value="3">
+                        </div>
+                        <div class="setting-item">
+                            <label>
+                                Recording Duration: <span class="setting-value" id="durationValue">2.2</span>s
+                            </label>
+                            <input type="range" id="duration" min="1" max="5" step="0.1" value="2.2">
+                        </div>
+                        <div class="setting-item">
+                            <label>
+                                <input type="checkbox" id="showLandmarks" checked> Show Lip Landmarks
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 20px; max-height: 500px; overflow-y: auto;">
+                    <h2 class="card-title">
+                        <i class="fas fa-history"></i>
+                        Live Predictions
+                    </h2>
+                    <div id="historyContainer">
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <p>No predictions yet</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+
+    <script>
+        const webcam = document.getElementById('webcam');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const startBtn = document.getElementById('startBtn');
+        const recordBtn = document.getElementById('recordBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const statusBar = document.getElementById('statusBar');
+        const predictionResult = document.getElementById('predictionResult');
+        
+        let faceMesh;
+        let camera;
+        let isRecording = false;
+        let recordedFrames = [];
+        let recordingInterval;
+        let landmarkSize = 3;
+        let showLandmarks = true;
+        let recordingDuration = 2.2;
+
+        // Lip landmark indices (MediaPipe Face Mesh)
+        const LIP_INDICES = [
+            61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95,
+            185, 40, 39, 37, 0, 267, 269, 270, 409, 415, 310, 311, 312, 13, 82, 81, 80, 191, 78
+        ];
+
+        // Settings
+        document.getElementById('landmarkSize').addEventListener('input', (e) => {
+            landmarkSize = parseInt(e.target.value);
+            document.getElementById('landmarkSizeValue').textContent = landmarkSize;
+        });
+
+        document.getElementById('duration').addEventListener('input', (e) => {
+            recordingDuration = parseFloat(e.target.value);
+            document.getElementById('durationValue').textContent = recordingDuration.toFixed(1);
+        });
+
+        document.getElementById('showLandmarks').addEventListener('change', (e) => {
+            showLandmarks = e.target.checked;
+        });
+
+        // Initialize MediaPipe Face Mesh
+        function initFaceMesh() {
+            faceMesh = new FaceMesh({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`;
+                }
+            });
+
+            faceMesh.setOptions({
+                maxNumFaces: 1,
+                refineLandmarks: true,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.5
+            });
+
+            faceMesh.onResults(onResults);
+        }
+
+        function onResults(results) {
+            canvas.width = webcam.videoWidth;
+            canvas.height = webcam.videoHeight;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0 && showLandmarks) {
+                const landmarks = results.multiFaceLandmarks[0];
+                
+                // Draw lip landmarks with green dots
+                ctx.fillStyle = '#10b981';
+                LIP_INDICES.forEach(index => {
+                    const landmark = landmarks[index];
+                    const x = landmark.x * canvas.width;
+                    const y = landmark.y * canvas.height;
+                    
+                    ctx.beginPath();
+                    ctx.arc(x, y, landmarkSize, 0, 2 * Math.PI);
+                    ctx.fill();
+                });
+
+                // Draw lip contour lines
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                LIP_INDICES.forEach((index, i) => {
+                    const landmark = landmarks[index];
+                    const x = landmark.x * canvas.width;
+                    const y = landmark.y * canvas.height;
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                });
+                ctx.closePath();
+                ctx.stroke();
+            }
+
+            // Capture frame if recording
+            if (isRecording) {
+                captureFrame();
+            }
+        }
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: 1280, 
+                        height: 720 
+                    } 
+                });
+                
+                webcam.srcObject = stream;
+                
+                webcam.onloadedmetadata = () => {
+                    initFaceMesh();
+                    
+                    camera = new Camera(webcam, {
+                        onFrame: async () => {
+                            await faceMesh.send({ image: webcam });
+                        },
+                        width: 1280,
+                        height: 720
+                    });
+                    
+                    camera.start();
+                    
+                    startBtn.disabled = true;
+                    recordBtn.disabled = false;
+                    statusBar.className = 'status status-ready';
+                    statusBar.innerHTML = '<i class="fas fa-check-circle"></i> Camera active - Ready to record';
+                };
+            } catch (error) {
+                alert('Error accessing webcam: ' + error.message);
+            }
+        }
+
+        function captureFrame() {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 64;
+            tempCanvas.height = 64;
+            const tempCtx = tempCanvas.getContext('2d');
+            
+            tempCtx.drawImage(webcam, 0, 0, 64, 64);
+            
+            tempCanvas.toBlob((blob) => {
+                recordedFrames.push(blob);
+            }, 'image/png');
+        }
+
+        function startRecording() {
+            recordedFrames = [];
+            isRecording = true;
+            recordBtn.disabled = true;
+            stopBtn.disabled = false;
+            statusBar.className = 'status status-recording';
+            statusBar.innerHTML = '<i class="fas fa-circle"></i> Recording... Speak clearly';
+
+            const frameInterval = (recordingDuration * 1000) / 22;
+            
+            recordingInterval = setInterval(() => {
+                if (recordedFrames.length >= 22) {
+                    stopRecording();
+                }
+            }, frameInterval);
+
+            setTimeout(() => {
+                if (isRecording) {
+                    stopRecording();
+                }
+            }, recordingDuration * 1000);
+        }
+
+        async function stopRecording() {
+            isRecording = false;
+            clearInterval(recordingInterval);
+            recordBtn.disabled = false;
+            stopBtn.disabled = true;
+            statusBar.className = 'status status-ready';
+            statusBar.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing frames...';
+
+            if (recordedFrames.length > 0) {
+                await sendFramesForPrediction();
+            }
+
+            statusBar.className = 'status status-ready';
+            statusBar.innerHTML = '<i class="fas fa-check-circle"></i> Ready to record';
+        }
+
+        async function sendFramesForPrediction() {
+            const formData = new FormData();
+            
+            recordedFrames.forEach((blob, index) => {
+                formData.append('images', blob, `frame_${index}.png`);
+            });
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayPrediction(data);
+                    addToHistory(data);
+                } else {
+                    alert('Prediction failed: ' + (data.error || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function displayPrediction(data) {
+            document.getElementById('predictionText').textContent = data.prediction;
+            document.getElementById('confidenceText').textContent = (data.confidence * 100).toFixed(2) + '%';
+            document.getElementById('confidenceFill').style.width = (data.confidence * 100) + '%';
+            predictionResult.style.display = 'block';
+        }
+
+        function addToHistory(data) {
+            const historyContainer = document.getElementById('historyContainer');
+            
+            if (historyContainer.querySelector('.empty-state')) {
+                historyContainer.innerHTML = '';
+            }
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString();
+
+            const historyItem = document.createElement('div');
+            historyItem.className = 'history-item';
+            historyItem.innerHTML = `
+                <div class="history-time">${timeStr}</div>
+                <div class="history-prediction">${data.prediction}</div>
+                <div class="history-confidence">${(data.confidence * 100).toFixed(2)}% confidence</div>
+            `;
+
+            historyContainer.insertBefore(historyItem, historyContainer.firstChild);
+
+            if (historyContainer.children.length > 10) {
+                historyContainer.removeChild(historyContainer.lastChild);
+            }
+        }
+
+        startBtn.addEventListener('click', startCamera);
+        recordBtn.addEventListener('click', startRecording);
+        stopBtn.addEventListener('click', stopRecording);
+    </script>
+</body>
+</html>

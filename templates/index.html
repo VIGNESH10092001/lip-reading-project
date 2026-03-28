@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Lip Reading - Advanced Neural Network</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --gray: #64748b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.1;
+        }
+
+        .bubble {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            animation: float 15s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-100px) rotate(180deg); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header h1 {
+            font-size: 3.5em;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            letter-spacing: -1px;
+        }
+
+        .header .subtitle {
+            font-size: 1.2em;
+            color: rgba(255,255,255,0.9);
+            font-weight: 300;
+        }
+
+        .status-bar {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            animation: fadeIn 1s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .status-item {
+            text-align: center;
+        }
+
+        .status-item .label {
+            font-size: 0.85em;
+            color: var(--gray);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .status-item .value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .badge-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .badge-warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            animation: slideUp 0.8s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card-title {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-title i {
+            color: var(--primary);
+        }
+
+        .upload-zone {
+            border: 3px dashed var(--primary);
+            border-radius: 20px;
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(139, 92, 246, 0.05));
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-zone::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .upload-zone:hover {
+            border-color: var(--secondary);
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.2);
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--success);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            color: var(--primary);
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .upload-text {
+            font-size: 1.3em;
+            color: var(--dark);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: var(--gray);
+            font-size: 0.95em;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-list {
+            margin-top: 25px;
+            padding: 20px;
+            background: var(--light);
+            border-radius: 15px;
+            display: none;
+        }
+
+        .file-list.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .file-item i {
+            color: var(--primary);
+            font-size: 1.2em;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 25px;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn:disabled {
+            background: linear-gradient(135deg, #94a3b8, #cbd5e1);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn i {
+            margin-right: 10px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .loading.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(99, 102, 241, 0.2);
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: var(--dark);
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+
+        .result {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+            border-radius: 20px;
+            border: 2px solid var(--success);
+        }
+
+        .result.show {
+            display: block;
+            animation: slideUp 0.5s ease;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .result-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--success);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.8em;
+        }
+
+        .prediction-text {
+            font-size: 2.5em;
+            font-weight: 800;
+            color: var(--dark);
+            margin-bottom: 10px;
+        }
+
+        .confidence-bar {
+            background: rgba(0,0,0,0.1);
+            height: 12px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success), var(--primary));
+            border-radius: 10px;
+            transition: width 1s ease;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+
+        .confidence-text {
+            font-size: 1.1em;
+            color: var(--gray);
+            margin-top: 8px;
+        }
+
+        .top-predictions {
+            margin-top: 25px;
+        }
+
+        .top-predictions h4 {
+            font-size: 1.2em;
+            color: var(--dark);
+            margin-bottom: 15px;
+        }
+
+        .prediction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .prediction-label {
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .prediction-confidence {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .history-card {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 20px;
+            background: var(--light);
+            border-radius: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .history-time {
+            font-size: 0.85em;
+            color: var(--gray);
+            margin-bottom: 8px;
+        }
+
+        .history-prediction {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 5px;
+        }
+
+        .history-confidence {
+            font-size: 0.95em;
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--gray);
+        }
+
+        .empty-state i {
+            font-size: 4em;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--light);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-dark);
+        }
+    </style>
+</head>
+<body>
+    <div class="animated-bg" id="animatedBg"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-brain"></i> AI Lip Reading</h1>
+            <p class="subtitle">Advanced Neural Network for Visual Speech Recognition</p>
+        </div>
+
+        <div class="nav-links" style="text-align: center; margin-bottom: 20px;">
+            <a href="/dashboard" style="color: white; text-decoration: none; padding: 10px 20px; background: rgba(255,255,255,0.3); border-radius: 50px; margin: 0 10px; transition: all 0.3s;">
+                <i class="fas fa-upload"></i> Upload Images
+            </a>
+            <a href="/webcam" style="color: white; text-decoration: none; padding: 10px 20px; background: rgba(255,255,255,0.2); border-radius: 50px; margin: 0 10px; transition: all 0.3s;">
+                <i class="fas fa-video"></i> Live Webcam
+            </a>
+            <span style="color: white; padding: 10px 20px; background: rgba(255,255,255,0.15); border-radius: 50px; margin: 0 10px;">
+                <i class="fas fa-user"></i> {{ session.username }}
+            </span>
+            <a href="/logout" style="color: white; text-decoration: none; padding: 10px 20px; background: rgba(239, 68, 68, 0.3); border-radius: 50px; margin: 0 10px; transition: all 0.3s;">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="label">Model Status</div>
+                <div class="value">
+                    {% if model_status.loaded %}
+                    <span class="status-badge badge-success"><i class="fas fa-check-circle"></i> Active</span>
+                    {% else %}
+                    <span class="status-badge badge-warning"><i class="fas fa-clock"></i> Training</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="status-item">
+                <div class="label">Classes</div>
+                <div class="value">{{ model_status.classes }}</div>
+            </div>
+            <div class="status-item">
+                <div class="label">Architecture</div>
+                <div class="value">CNN-LSTM</div>
+            </div>
+            <div class="status-item">
+                <div class="label">Max Frames</div>
+                <div class="value">22</div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2 class="card-title">
+                    <i class="fas fa-upload"></i>
+                    Upload Image Sequence
+                </h2>
+
+                <div class="upload-zone" id="uploadZone">
+                    <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                    <div class="upload-text">Drop images here or click to browse</div>
+                    <div class="upload-hint">Upload up to 22 frames for lip reading analysis</div>
+                    <input type="file" id="fileInput" multiple accept="image/*">
+                </div>
+
+                <div class="file-list" id="fileList"></div>
+
+                <button class="btn" id="predictBtn" disabled>
+                    <i class="fas fa-magic"></i>
+                    <span>Analyze Lip Movement</span>
+                </button>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div class="loading-text">Processing frames with neural network...</div>
+                </div>
+
+                <div class="result" id="result">
+                    <div class="result-header">
+                        <div class="result-icon">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div>
+                            <div style="font-size: 0.9em; color: var(--gray); margin-bottom: 5px;">PREDICTION</div>
+                            <div class="prediction-text" id="predictionText"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidenceFill"></div>
+                    </div>
+                    <div class="confidence-text" id="confidenceText"></div>
+
+                    <div class="top-predictions" id="topPredictions"></div>
+                </div>
+            </div>
+
+            <div class="card history-card">
+                <h2 class="card-title">
+                    <i class="fas fa-history"></i>
+                    Prediction History
+                </h2>
+                <div id="historyContainer">
+                    {% if history %}
+                        {% for item in history %}
+                        <div class="history-item">
+                            <div class="history-time">{{ item.timestamp }}</div>
+                            <div class="history-prediction">{{ item.prediction }}</div>
+                            <div class="history-confidence">{{ (item.confidence * 100)|round(2) }}% confidence • {{ item.frames }} frames</div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>No predictions yet. Upload images to get started!</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Animated background
+        const animatedBg = document.getElementById('animatedBg');
+        for (let i = 0; i < 15; i++) {
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.style.width = Math.random() * 100 + 50 + 'px';
+            bubble.style.height = bubble.style.width;
+            bubble.style.left = Math.random() * 100 + '%';
+            bubble.style.top = Math.random() * 100 + '%';
+            bubble.style.animationDelay = Math.random() * 5 + 's';
+            animatedBg.appendChild(bubble);
+        }
+
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const predictBtn = document.getElementById('predictBtn');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+        
+        let selectedFiles = [];
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+        
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+        
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+        
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+        
+        function handleFiles(files) {
+            selectedFiles = Array.from(files).slice(0, 22);
+            if (selectedFiles.length > 0) {
+                displayFiles();
+                predictBtn.disabled = false;
+            }
+        }
+        
+        function displayFiles() {
+            fileList.innerHTML = `
+                <strong><i class="fas fa-images"></i> ${selectedFiles.length} images selected</strong>
+                <div style="margin-top: 10px;">
+                    ${selectedFiles.map((file, i) => `
+                        <div class="file-item">
+                            <i class="fas fa-image"></i>
+                            <span>${file.name}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            fileList.classList.add('show');
+        }
+        
+        predictBtn.addEventListener('click', async () => {
+            if (selectedFiles.length === 0) return;
+            
+            const formData = new FormData();
+            selectedFiles.forEach(file => formData.append('images', file));
+            
+            predictBtn.disabled = true;
+            loading.classList.add('show');
+            result.classList.remove('show');
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    displayResult(data);
+                    updateHistory();
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                loading.classList.remove('show');
+                predictBtn.disabled = false;
+            }
+        });
+        
+        function displayResult(data) {
+            document.getElementById('predictionText').textContent = data.prediction;
+            document.getElementById('confidenceFill').style.width = (data.confidence * 100) + '%';
+            document.getElementById('confidenceText').textContent = 
+                `Confidence: ${(data.confidence * 100).toFixed(2)}% • ${data.frames_processed} frames analyzed`;
+            
+            if (data.top_5) {
+                const topPredictionsHTML = `
+                    <h4>Top 5 Predictions</h4>
+                    ${data.top_5.map(item => `
+                        <div class="prediction-item">
+                            <span class="prediction-label">${item.label}</span>
+                            <span class="prediction-confidence">${(item.confidence * 100).toFixed(2)}%</span>
+                        </div>
+                    `).join('')}
+                `;
+                document.getElementById('topPredictions').innerHTML = topPredictionsHTML;
+            }
+            
+            result.classList.add('show');
+        }
+
+        async function updateHistory() {
+            try {
+                const response = await fetch('/history');
+                const data = await response.json();
+                
+                const historyContainer = document.getElementById('historyContainer');
+                if (data.history && data.history.length > 0) {
+                    historyContainer.innerHTML = data.history.reverse().map(item => `
+                        <div class="history-item">
+                            <div class="history-time">${item.timestamp}</div>
+                            <div class="history-prediction">${item.prediction}</div>
+                            <div class="history-confidence">${(item.confidence * 100).toFixed(2)}% confidence • ${item.frames} frames</div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error updating history:', error);
+            }
+        }
+
+        // Auto-refresh history every 10 seconds
+        setInterval(updateHistory, 10000);
+    </script>
+</body>
+</html>
